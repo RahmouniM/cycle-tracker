@@ -1,0 +1,536 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(135deg, #fce4ec 0%, #f8bbd9 100%);
+    min-height: 100vh;
+    padding: 20px;
+}
+
+.container {
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 30px;
+    color: #ad1457;
+}
+
+header h1 {
+    font-size: 2rem;
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    opacity: 0.8;
+    font-size: 1rem;
+}
+
+.card {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.card h2 {
+    color: #ad1457;
+    font-size: 1.2rem;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #fce4ec;
+}
+
+.cycle-info,
+.prediction-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.info-item .prediction-value {
+    font-size: 1.1rem;
+}
+
+.hint {
+    margin-top: 12px;
+    color: #777;
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.info-item {
+    text-align: center;
+    padding: 12px;
+    background: #fce4ec;
+    border-radius: 12px;
+}
+
+.info-item .label {
+    display: block;
+    font-size: 0.75rem;
+    color: #ad1457;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+}
+
+.info-item .value {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #333;
+}
+
+.form-group {
+    margin-bottom: 16px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 6px;
+    color: #555;
+    font-size: 0.9rem;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #e0e0e0;
+    border-radius: 8px;
+    font-size: 1rem;
+    transition: border-color 0.2s;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: #ad1457;
+}
+
+.btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: #ad1457;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-primary:hover {
+    background: #880e4f;
+}
+
+.btn-secondary {
+    width: 100%;
+    padding: 12px;
+    background: white;
+    color: #ad1457;
+    border: 2px solid #ad1457;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+}
+
+.btn-secondary:hover {
+    background: #ad1457;
+    color: white;
+}
+
+.toggle-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    color: #555;
+    font-size: 0.95rem;
+    cursor: pointer;
+}
+
+.toggle-label input {
+    width: auto;
+    accent-color: #ad1457;
+}
+
+.reminder-banner {
+    padding: 12px;
+    margin-bottom: 16px;
+    background: #fff3e0;
+    border: 1px solid #ffcc80;
+    border-radius: 8px;
+    color: #e65100;
+    font-size: 0.9rem;
+    line-height: 1.4;
+}
+
+.reminder-banner[hidden] {
+    display: none;
+}
+
+.reminder-banner div + div {
+    margin-top: 6px;
+}
+
+.calendar {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+}
+
+.calendar-day {
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    position: relative;
+}
+
+.calendar-day.empty {
+    background: transparent;
+}
+
+.calendar-day.other-month {
+    color: #ccc;
+}
+
+.calendar-day.today {
+    background: #ad1457;
+    color: white;
+    font-weight: 600;
+}
+
+.calendar-day.period {
+    background: #ffcdd2;
+    color: #c62828;
+}
+
+.calendar-day.period.today {
+    background: #c62828;
+    color: white;
+}
+
+.calendar-day.fertile {
+    background: #e1f5fe;
+    color: #0277bd;
+}
+
+.calendar-day.predicted-period {
+    background: #fff3e0;
+    color: #e65100;
+    border: 1px dashed #ef6c00;
+}
+
+.calendar-day.predicted-period.today {
+    background: #ef6c00;
+    color: white;
+}
+
+.calendar-container {
+    width: 100%;
+}
+
+.calendar-day .day-num {
+    font-weight: 500;
+}
+
+.calendar-day .phase-indicator {
+    font-size: 0.6rem;
+    margin-top: 2px;
+}
+
+.calendar-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    margin-bottom: 8px;
+}
+
+.calendar-header span {
+    text-align: center;
+    font-size: 0.75rem;
+    color: #ad1457;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.history {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+    background: #f5f5f5;
+    border-radius: 8px;
+    margin-bottom: 8px;
+}
+
+.history-content {
+    min-width: 0;
+}
+
+.history-item .cycle-summary {
+    margin-top: 4px;
+    color: #666;
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+.history-item .date {
+    font-weight: 500;
+    color: #333;
+}
+
+.history-item .details {
+    font-size: 0.85rem;
+    color: #888;
+}
+
+.history-item .delete-btn {
+    background: none;
+    border: none;
+    color: #c62828;
+    cursor: pointer;
+    font-size: 1.2rem;
+    padding: 4px 8px;
+}
+
+.history-item .delete-btn:hover {
+    color: #b71c1c;
+}
+
+.empty-state {
+    text-align: center;
+    color: #999;
+    padding: 20px;
+}
+
+/* Daily check-in: mood and symptoms */
+.mood-options {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+}
+
+.mood-btn {
+    flex: 1;
+    padding: 10px 0;
+    font-size: 1.5rem;
+    background: #f5f5f5;
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, transform 0.1s;
+}
+
+.mood-btn:hover {
+    background: #fce4ec;
+    transform: scale(1.05);
+}
+
+.mood-btn.selected {
+    background: #fce4ec;
+    border-color: #ad1457;
+}
+
+.symptom-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.symptom-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    background: #f5f5f5;
+    border: 2px solid #e0e0e0;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    color: #555;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+.symptom-chip:hover {
+    background: #fce4ec;
+}
+
+.symptom-chip:has(input:checked) {
+    background: #fce4ec;
+    border-color: #ad1457;
+    color: #ad1457;
+}
+
+.symptom-chip input {
+    accent-color: #ad1457;
+}
+
+.checkin-list {
+    max-height: 280px;
+    overflow-y: auto;
+    margin-top: 16px;
+}
+
+.checkin-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+    background: #f5f5f5;
+    border-radius: 8px;
+    margin-bottom: 8px;
+}
+
+.checkin-content {
+    min-width: 0;
+}
+
+.checkin-item .date {
+    font-weight: 500;
+    color: #333;
+}
+
+.checkin-item .checkin-details {
+    font-size: 0.85rem;
+    color: #666;
+    margin-top: 2px;
+    line-height: 1.4;
+}
+
+.checkin-item .delete-btn {
+    background: none;
+    border: none;
+    color: #c62828;
+    cursor: pointer;
+    font-size: 1.2rem;
+    padding: 4px 8px;
+}
+
+.checkin-item .delete-btn:hover {
+    color: #b71c1c;
+}
+
+/* Calendar check-in indicator */
+.calendar-day .checkin-dot {
+    position: absolute;
+    bottom: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #ad1457;
+}
+
+.calendar-day.today .checkin-dot,
+.calendar-day.period .checkin-dot {
+    background: white;
+}
+
+/* Cycle comparison chart */
+.chart-plot {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 180px;
+    padding-top: 24px;
+}
+
+.chart-column {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    height: 100%;
+}
+
+.chart-value {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #ad1457;
+    margin-bottom: 4px;
+}
+
+.chart-bar {
+    width: 100%;
+    max-width: 48px;
+    background: linear-gradient(180deg, #f8bbd9 0%, #ad1457 100%);
+    border-radius: 6px 6px 0 0;
+}
+
+.chart-average {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 2px dashed #e65100;
+    pointer-events: none;
+}
+
+.chart-average span {
+    position: absolute;
+    right: 0;
+    top: -18px;
+    font-size: 0.7rem;
+    color: #e65100;
+    background: white;
+    padding: 0 4px;
+}
+
+.chart-labels {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.chart-labels span {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    font-size: 0.7rem;
+    color: #888;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+footer {
+    text-align: center;
+    color: #ad1457;
+    opacity: 0.6;
+    font-size: 0.85rem;
+    margin-top: 20px;
+}
+
+@media (max-width: 480px) {
+    .cycle-info,
+    .prediction-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .container {
+        padding: 0 10px;
+    }
+}

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cycle Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌸 Cycle Tracker</h1>
+            <p class="subtitle">Track your menstrual cycle</p>
+        </header>
+
+        <main>
+            <section class="card">
+                <h2>Current Cycle</h2>
+                <div class="cycle-info">
+                    <div class="info-item">
+                        <span class="label">Day</span>
+                        <span class="value" id="current-day">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Phase</span>
+                        <span class="value" id="current-phase">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Next Period</span>
+                        <span class="value" id="next-period">--</span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>Predictions</h2>
+                <div class="prediction-grid">
+                    <div class="info-item">
+                        <span class="label">Average Cycle</span>
+                        <span class="value prediction-value" id="average-cycle">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Ovulation Estimate</span>
+                        <span class="value prediction-value" id="predicted-ovulation">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="label">Fertile Window</span>
+                        <span class="value prediction-value" id="fertile-window">--</span>
+                    </div>
+                </div>
+                <p class="hint" id="prediction-note">Log a period to see personalized predictions.</p>
+            </section>
+
+            <section class="card">
+                <h2>Reminders</h2>
+                <div id="reminder-banner" class="reminder-banner" hidden></div>
+                <label class="toggle-label" for="reminders-enabled">
+                    <input type="checkbox" id="reminders-enabled">
+                    Enable reminders
+                </label>
+                <div class="form-group">
+                    <label for="reminder-days">Days before a predicted event</label>
+                    <input type="number" id="reminder-days" min="0" max="14" value="3">
+                </div>
+                <button type="button" id="enable-notifications" class="btn-secondary">Enable browser notifications</button>
+                <p class="hint" id="reminder-status"></p>
+                <p class="hint">In-app reminders appear while this page is open. Browser notifications require permission.</p>
+            </section>
+
+            <section class="card">
+                <h2>Log Period</h2>
+                <form id="period-form">
+                    <div class="form-group">
+                        <label for="start-date">Period Start Date</label>
+                        <input type="date" id="start-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="cycle-length">Cycle Length (days)</label>
+                        <input type="number" id="cycle-length" min="21" max="45" value="28" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="period-length">Period Length (days)</label>
+                        <input type="number" id="period-length" min="1" max="10" value="5" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Save</button>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Daily Check-in</h2>
+                <form id="checkin-form">
+                    <div class="form-group">
+                        <label for="checkin-date">Date</label>
+                        <input type="date" id="checkin-date" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Mood</label>
+                        <div class="mood-options" id="mood-options"></div>
+                        <input type="hidden" id="checkin-mood">
+                    </div>
+                    <div class="form-group">
+                        <label>Symptoms</label>
+                        <div class="symptom-options" id="symptom-options"></div>
+                    </div>
+                    <button type="submit" class="btn-primary">Save Check-in</button>
+                    <p class="hint" id="checkin-hint"></p>
+                </form>
+                <div id="checkin-list" class="checkin-list"></div>
+            </section>
+
+            <section class="card">
+                <h2>Cycle Calendar</h2>
+                <div id="calendar" class="calendar-container"></div>
+            </section>
+
+            <section class="card">
+                <h2>Cycle Comparison</h2>
+                <div id="cycle-chart" class="cycle-chart"></div>
+                <p class="hint">Bars show observed cycle lengths between period starts. The dashed line marks your average.</p>
+            </section>
+
+            <section class="card">
+                <h2>History</h2>
+                <div id="history" class="history"></div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Data is stored locally in your browser</p>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
