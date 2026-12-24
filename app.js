@@ -604,6 +604,193 @@ function loadCheckinForm(data, date) {
         : '';
 }
 
+// --- AI Cycle Assistant (on-device, rule-based) ---
+
+// Regularity of observed cycle lengths
+function getCycleRegularity(data) {
+    const cycles = getObservedCycleLengths(data);
+    if (cycles.length < 2) return null;
+
+    const lengths = cycles.map(cycle => cycle.length);
+    const min = Math.min(...lengths);
+    const max = Math.max(...lengths);
+    const average = Math.round(lengths.reduce((sum, length) => sum + length, 0) / lengths.length);
+
+    return {
+        count: cycles.length,
+        min,
+        max,
+        average,
+        variation: max - min,
+        regular: (max - min) <= 7
+    };
+}
+
+// Symptom frequency across all check-ins
+function getSymptomStats(data) {
+    const counts = {};
+    (Array.isArray(data.dailyLogs) ? data.dailyLogs : []).forEach(log => {
+        (log.symptoms || []).forEach(symptom => {
+            counts[symptom] = (counts[symptom] || 0) + 1;
+        });
+    });
+    return counts;
+}
+
+// Symptoms logged in the 7 days before a period starts (PMS pattern)
+function getPrePeriodSymptomStats(data) {
+    const sortedPeriods = getSortedPeriods(data);
+    const logs = Array.isArray(data.dailyLogs) ? data.dailyLogs : [];
+    const counts = {};
+    let windows = 0;
+
+    for (let i = 1; i < sortedPeriods.length; i++) {
+        const start = parseDate(sortedPeriods[i].start);
+        const windowLogs = logs.filter(log => {
+            const days = daysBetween(parseDate(log.date), start);
+            return days >= 1 && days <= 7;
+        });
+        if (windowLogs.length > 0) {
+            windows++;
+            windowLogs.forEach(log => {
+                (log.symptoms || []).forEach(symptom => {
+                    counts[symptom] = (counts[symptom] || 0) + 1;
+                });
+            });
+        }
+    }
+
+    return { counts, windows };
+}
+
+// Mood frequency across check-ins
+function getMoodStats(data) {
+    const counts = {};
+    let total = 0;
+    (Array.isArray(data.dailyLogs) ? data.dailyLogs : []).forEach(log => {
+        if (log.mood && MOODS[log.mood]) {
+            counts[log.mood] = (counts[log.mood] || 0) + 1;
+            total++;
+        }
+    });
+    return { counts, total };
+}
+
+// Top entries of a frequency map, as "Label (xN)" strings
+function topFrequencies(counts, labelFn, limit = 3) {
+    return Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, limit)
+        .map(([key, count]) => `${labelFn(key)} (x${count})`);
+}
+
+// Generate an answer to a question from the user's logged data
+function getAssistantAnswer(data, question) {
+    const q = question.toLowerCase().trim();
+    const predictions = getPredictions(data);
+    const hasPeriods = (data.periods || []).length > 0;
+    const noData = 'I don\'t have enough data yet. Log a period or a daily check-in first, then ask me again.';
+
+    if (/^(hi|hello|hey|help)\b/.test(q)) {
+        return 'Hi! I can answer questions about your cycle. Try asking: "When is my next period?", "When do I ovulate?", "Am I regular?", "How has my mood been?", or "What symptoms do I track?"';
+    }
+
+    if (q.includes('next period') || (q.includes('period') && (q.includes('when') || q.includes('soon')))) {
+        if (!predictions) return noData;
+        const days = daysBetween(getToday(), parseDate(predictions.nextPeriod));
+        if (days < 0) {
+            return `Your predicted period date (${formatDisplayDate(predictions.nextPeriod)}) has passed. If your period started, log it so my predictions stay accurate.`;
+        }
+        const dayText = days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
+        return `Your next period is predicted ${dayText}, on ${formatDisplayDate(predictions.nextPeriod)}. This is based on your average cycle of ${predictions.averageCycleLength} days.`;
+    }
+
+    if (q.includes('ovulat')) {
+        if (!predictions) return noData;
+        return `Ovulation is estimated for ${formatDisplayDate(predictions.ovulation)}, about ${getOvulationOffset(predictions.averageCycleLength, predictions.periodLength)} days after your last period started. Your fertile window is ${formatDisplayDate(predictions.fertileStart)} to ${formatDisplayDate(predictions.fertileEnd)}.`;
+    }
+
+    if (q.includes('fertile')) {
+        if (!predictions) return noData;
+        return `Your estimated fertile window is ${formatDisplayDate(predictions.fertileStart)} to ${formatDisplayDate(predictions.fertileEnd)}, with ovulation estimated on ${formatDisplayDate(predictions.ovulation)}.`;
+    }
+
+    if (q.includes('regular')) {
+        const regularity = getCycleRegularity(data);
+        if (!regularity) return 'I need at least three logged periods to judge regularity. Keep logging and ask me again.';
+        const trend = regularity.regular
+            ? `yes, your cycles are fairly regular — they varied by only ${regularity.variation} days`
+            : `not very regular so far — your cycles varied by ${regularity.variation} days`;
+        return `Based on ${regularity.count} cycles (${regularity.min}–${regularity.max} days, average ${regularity.average}), ${trend}. Variation of 7 days or less is typically considered regular.`;
+    }
+
+    if (q.includes('average') || q.includes('cycle length') || q.includes('how long')) {
+        if (!predictions) return noData;
+        return `Your average cycle length is ${predictions.averageCycleLength} days, calculated from your recent logged cycles.`;
+    }
+
+    if (q.includes('symptom')) {
+        const stats = getSymptomStats(data);
+        const top = topFrequencies(stats, key => key);
+        if (top.length === 0) return 'You haven\'t logged any symptoms yet. Use the Daily Check-in to record how you feel.';
+
+        let answer = `Your most logged symptoms are ${top.join(', ')}.`;
+        const prePeriod = getPrePeriodSymptomStats(data);
+        const preTop = topFrequencies(prePeriod.counts, key => key);
+        if (prePeriod.windows > 0 && preTop.length > 0) {
+            answer += ` In the week before your period, you most often logged ${preTop.join(', ')}.`;
+        }
+        return answer;
+    }
+
+    if (q.includes('mood') || q.includes('feeling') || q.includes('feel')) {
+        const stats = getMoodStats(data);
+        if (stats.total === 0) return 'You haven\'t logged any moods yet. Use the Daily Check-in to record how you feel.';
+        const top = topFrequencies(stats.counts, key => MOODS[key].label);
+        return `Across ${stats.total} check-ins, your most common moods are ${top.join(', ')}.`;
+    }
+
+    if (q.includes('summar') || q.includes('overview') || q.includes('how is my cycle') || q.includes('how\'s my cycle')) {
+        if (!hasPeriods) return noData;
+        const parts = [];
+        if (predictions) {
+            parts.push(`Your average cycle is ${predictions.averageCycleLength} days and your next period is predicted for ${formatDisplayDate(predictions.nextPeriod)}`);
+        }
+        const regularity = getCycleRegularity(data);
+        if (regularity) {
+            parts.push(`your cycles are ${regularity.regular ? 'fairly regular' : 'variable'} (${regularity.min}–${regularity.max} days)`);
+        }
+        const moodStats = getMoodStats(data);
+        if (moodStats.total > 0) {
+            const top = topFrequencies(moodStats.counts, key => MOODS[key].label, 1);
+            parts.push(`your most common mood is ${top[0]}`);
+        }
+        return `Here's your summary: ${parts.join('; ')}.`;
+    }
+
+    if (!hasPeriods && (data.dailyLogs || []).length === 0) return noData;
+
+    return 'I can answer questions about your next period, ovulation, fertile window, cycle length, regularity, symptoms, and mood. Try one of the suggestions below, or rephrase your question.';
+}
+
+// Append a message to the assistant chat log
+function addAssistantMessage(text, sender) {
+    const messages = document.getElementById('assistant-messages');
+    const div = document.createElement('div');
+    div.className = `assistant-message ${sender}`;
+    div.textContent = text;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+}
+
+// Ask the assistant a question and show both messages
+function askAssistant(data, question) {
+    const trimmed = question.trim();
+    if (!trimmed) return;
+    addAssistantMessage(trimmed, 'user');
+    addAssistantMessage(getAssistantAnswer(data, trimmed), 'assistant');
+}
+
 // Render everything
 function renderAll(data) {
     renderCurrentCycle(data);
@@ -687,6 +874,34 @@ function init() {
         moodOptions.querySelectorAll('.mood-btn').forEach(btn => btn.classList.remove('selected'));
         checkinHint.textContent = '';
     });
+
+    // AI cycle assistant
+    const assistantSuggestions = [
+        'When is my next period?',
+        'When do I ovulate?',
+        'Am I regular?',
+        'How has my mood been?',
+        'What symptoms do I track?',
+        'Summarize my cycle'
+    ];
+    const suggestionsContainer = document.getElementById('assistant-suggestions');
+    assistantSuggestions.forEach(suggestion => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'assistant-chip';
+        chip.textContent = suggestion;
+        chip.addEventListener('click', () => askAssistant(data, suggestion));
+        suggestionsContainer.appendChild(chip);
+    });
+
+    document.getElementById('assistant-form').addEventListener('submit', event => {
+        event.preventDefault();
+        const input = document.getElementById('assistant-input');
+        askAssistant(data, input.value);
+        input.value = '';
+    });
+
+    addAssistantMessage('Hi! I\'m your cycle assistant. Ask me about your next period, ovulation, regularity, symptoms, or mood — I answer using the data you\'ve logged on this device.', 'assistant');
 
     document.getElementById('period-form').addEventListener('submit', event => {
         event.preventDefault();
